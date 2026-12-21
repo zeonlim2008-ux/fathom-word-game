@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fathom word dive</title>
+<meta name="claude:search" content="Fathom is a word-deduction game set under the sea. The player guesses a hidden 4, 5 or 6 letter word while a diver sinks one level per guess. Letters come back anchored, adrift with an arrow pointing toward their true place, or sunk. Has a daily word, free play, a sonar hint and saved stats. Genre: word guessing puzzle.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--deep:#06293a;--foam:#fff4dc;--coral:#ff6f4e;--ink:#08303f;--line:#8fd0d2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--foam);font:500 16px/1.45 "Baloo 2","Trebuchet MS",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--foam);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#sea{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+#app{min-height:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 16px 14px}
+header{width:100%;max-width:720px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;color:var(--ink)}
+h1{font-size:34px;font-weight:800;line-height:1.05;margin:0}
+.set{display:flex;gap:6px;flex-wrap:wrap}
+.seg{display:flex;background:#08303f;border-radius:22px;padding:3px}
+.seg button,.ic{min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;color:var(--foam);font-weight:700}
+.seg [aria-pressed=true]{background:var(--foam);color:var(--ink)}
+.ic{background:#08303f}
+</style>
+<svg id="sea" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="w" x2="0" y2="1"><stop stop-color="#1c8f98"/><stop offset=".5" stop-color="#0d5a6b"/><stop offset="1" stop-color="#06293a"/></linearGradient>
+<linearGradient id="r" x2="0" y2="1"><stop stop-color="#bff0e6" stop-opacity=".28"/><stop offset="1" stop-color="#bff0e6" stop-opacity="0"/></linearGradient></defs>
+<rect width="1200" height="900" fill="url(#w)"/>
+<path d="M250 0 60 700H260L400 0ZM620 0 560 760H760L740 0ZM960 0 1040 640H1200V500L1080 0Z" fill="url(#r)"/>
+<path d="M0 640C120 560 190 610 270 690S420 760 520 770L0 900ZM1200 560C1080 540 1030 640 950 700S800 780 700 780L1200 900Z" fill="#0a4757"/>
+<g fill="#0f6a78"><path d="M90 300q45-34 92 0l30-20v42l-30-20q-47 32-92-2ZM190 380q32-24 66 0l22-15v30l-22-15q-34 24-66 0ZM960 250q-40-30-82 0l-26-18v38l26-18q42 28 82-2ZM1090 420q-50-38-104 0l-34-22v48l34-23q54 36 104-3Z"/></g>
+<path d="M0 800C200 740 380 830 600 805S1000 760 1200 810V900H0Z" fill="#c98f5e"/><path d="M0 850C260 800 500 880 740 846S1080 830 1200 856V900H0Z" fill="#9c6745"/>
+<g fill="none" stroke-linecap="round" stroke-width="14"><path d="M110 830C80 760 140 720 105 640M150 830c30-60-10-90 20-150" stroke="#14808a"/><path d="M1080 830v-90m0 50 46-50m-46 20-40-44" stroke="#ff6f4e"/><path d="M240 840v-60m0 34 30-34m-30 16-26-28" stroke="#e8508a"/></g>
+<g transform="translate(900 770)"><path d="M0 30h130v52H0z" fill="#7a3f2b"/><path d="M0 30C0-12 130-12 130 30Z" fill="#a75a38"/><path d="M0 26h130v9H0zM20 0h11v82H20zM99 0h11v82H99z" fill="#f2c879"/><path d="M56 24h18v22H56z" fill="#fff4dc"/></g>
+</svg>
+<div style="position:fixed;inset:0 0 auto;height:62px;background:#ffd2a6;z-index:-1" id="sky"></div>
+<div id="app">
+<header><h1>Fathom</h1><div class="set">
+<div class="seg" id="lens" role="group" aria-label="Word length"></div>
+<div class="seg" id="modes" role="group" aria-label="Game mode"></div>
+<button class="ic" id="help" aria-label="How to play">?</button></div></header>
+<style>
+#msg{min-height:28px;font-weight:700;font-size:17px;text-align:center;text-shadow:0 1px 3px #06293a}
+#board{--c:min(58px,calc((100vw - 116px)/var(--n)),calc((100vh - 372px)/var(--r)));display:grid;gap:6px;position:relative;flex:1;align-content:center}
+.row{display:grid;grid-template-columns:58px repeat(var(--n),max(36px,var(--c)));gap:6px;align-items:center}
+.d{font-size:14px;color:#c9ecea;height:100%;display:flex;align-items:center;border-left:3px dotted var(--line);padding-left:10px;position:relative}
+.d svg{position:absolute;left:-4px;width:54px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.c{height:max(36px,var(--c));display:grid;place-items:center;font-weight:800;font-size:26px;line-height:1;text-transform:uppercase;border-radius:50%;background:#06293a80;box-shadow:inset 0 0 0 2px #8fd0d255}
+.now .c{box-shadow:inset 0 0 0 2px var(--line)}
+.c.a{background:var(--coral);color:#2b0d06;box-shadow:inset 0 -5px #d94f32}
+.c.l,.c.g{background:var(--foam);color:var(--ink);border-radius:0;box-shadow:none}
+.c.g{clip-path:polygon(0 12%,66% 12%,100% 50%,66% 88%,0 88%);padding-right:16%}
+.c.l{clip-path:polygon(100% 12%,34% 12%,0 50%,34% 88%,100% 88%);padding-left:16%}
+.c.s{background:#06293acc;color:#8fb9bf;box-shadow:none;transform:scale(.8)}
+.c.p{box-shadow:inset 0 0 0 4px var(--coral)}
+.new .c{animation:drop .4s backwards;animation-delay:calc(var(--i)*.12s)}
+@keyframes drop{from{opacity:0;translate:0 -26px}}
+.no{animation:no .3s}@keyframes no{25%{translate:-8px}75%{translate:8px}}
+#kb{width:100%;max-width:560px;display:grid;gap:6px}
+#kb div{display:flex;gap:5px;justify-content:center}
+#kb button{flex:1 1 0;max-width:50px;height:46px;border-radius:14px;background:#2b8e97;color:#fff;font-weight:700;font-size:18px;text-transform:uppercase;padding:0}
+#kb .w{flex:1.7 1 0;max-width:86px;font-size:15px;text-transform:none;background:var(--foam);color:var(--ink)}
+#kb .a{background:var(--coral);color:#2b0d06}#kb .m{background:var(--foam);color:var(--ink)}#kb .s{background:#06293a;color:#7fa9b0}
+.act{display:flex;gap:8px}.act button,dialog button{min-height:44px;padding:0 18px;border-radius:22px;background:#06293a;box-shadow:inset 0 0 0 2px var(--line);font-weight:700}
+.act button:disabled{opacity:.5;cursor:default}
+dialog{border:0;border-radius:28px;background:var(--foam);color:var(--ink);width:min(440px,calc(100vw - 32px));padding:22px 24px}
+dialog::backdrop{background:#06293ab0}
+dialog h2{font-size:30px;line-height:1.05;margin:0 0 8px}dialog p{margin:8px 0}
+dialog button{color:var(--foam);box-shadow:none;margin:8px 6px 0 0}
+.ex{display:grid;grid-template-columns:48px 1fr;gap:8px 12px;align-items:center}.ex .c{height:48px}.ex .l,.ex .g{background:#1c8f98;color:#fff}
+#st{display:flex;gap:22px}#st b{display:block;font-size:30px;line-height:1}
+</style>
+<div id="msg" role="status"></div>
+<main id="board" aria-label="Guesses"></main>
+<div class="act"><button id="ping">Sonar ping (uses a dive)</button><button id="again">New word</button></div>
+<div id="kb" aria-label="Keyboard"></div>
+</div>
+<dialog id="rules"><h2>Find the word before your air runs out</h2><p>Each guess takes the diver one level deeper. Every letter reports back:</p>
+<div class="ex"><span class="c a">R</span><span>Anchored: right letter, right place.</span><span class="c g">E</span><span>Adrift: it belongs somewhere further right.</span><span class="c l">F</span><span>Adrift: it belongs somewhere further left.</span><span class="c s">S</span><span>Sunk: no (more) of this letter in the word.</span></div>
+<p>Once a round, the sonar ping reveals one letter in place, but costs you a dive. Daily gives everyone the same word each day; free play never runs out.</p><button data-x>Dive in</button></dialog>
+<dialog id="end"><h2 id="eh"></h2><p id="ep"></p><div id="st"></div><button id="copy">Copy result</button><button id="more">Play free word</button><button data-x>Close</button></dialog>
+<script src="words.js"></script>
+<script>{
+const $=i=>document.getElementById(i),DIVES={4:6,5:5,6:5},KEY='fathom1';
+const A={},OK={};for(const n of[4,5,6]){A[n]=WORDS.a[n].split(' ');OK[n]=new Set([...A[n],...WORDS.g[n].split(' ')])}
+const diver='<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M4 30 0 40l14-5 10-5Z" fill="#ff6f4e"/><path d="M10 26q14-14 30-8l4 10q-18 10-34 4Z" fill="#12222c"/><rect x="14" y="10" width="22" height="10" rx="5" fill="#f2c879"/><circle cx="46" cy="20" r="11" fill="#f2c879"/><circle cx="49" cy="20" r="7" fill="#bff0e6"/><path d="M46 16l4-2" stroke="#fff" stroke-width="2"/></svg>';
+let S={n:5,mode:'daily',games:{},stats:{played:0,won:0,run:0},seen:0},cur='',fresh=-1,timer;
+const load=d=>{if(d&&d.games)S=d};
+try{load(JSON.parse(localStorage[KEY]))}catch{}
+const day=()=>{const d=new Date;return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const save=()=>{try{localStorage[KEY]=JSON.stringify(S)}catch{}};
+const pick=(n,seed)=>{let h=seed*2654435761+n*97;h=Math.imul(h^h>>>15,2246822519);h=Math.imul(h^h>>>13,3266489917);return A[n][((h^h>>>16)>>>0)%A[n].length]};
+function game(){const k=S.mode+S.n,g=S.games[k];
+ if(!g||S.mode=='daily'&&g.day!==day())S.games[k]={day:day(),word:S.mode=='daily'?pick(S.n,day()):A[S.n][Math.random()*A[S.n].length|0],rows:[],done:0};
+ return S.games[k]}
+function score(g,w){const out=Array(w.length).fill('s'),free=[];
+ [...w].forEach((c,i)=>g[i]==c?out[i]='a':free.push(i));
+ [...g].forEach((c,i)=>{if(out[i]=='a')return;let b=-1;for(const j of free)if(w[j]==c&&(b<0||Math.abs(j-i)<Math.abs(b-i)))b=j;
+  if(b>=0){out[i]=b>i?'g':'l';free.splice(free.indexOf(b),1)}});return out}
+const say=(t,keep)=>{$('msg').textContent=t;clearTimeout(timer);if(!keep)timer=setTimeout(()=>$('msg').textContent='',2600)};
+const NAME={a:'anchored',g:'adrift, further right',l:'adrift, further left',s:'sunk'};
+const seg=(id,list,val,set)=>{$(id).innerHTML=list.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v==val}">${t}</button>`).join('');
+ $(id).onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.v);cur='';fresh=-1;say('',1);draw();$(id).querySelector('[aria-pressed=true]').focus({preventScroll:true});if(e.detail)document.activeElement.blur()}}};
+function draw(){const g=game(),n=S.n,R=DIVES[n],at=g.rows.length;save();
+ seg('lens',[[4,4],[5,5],[6,6]],n,v=>S.n=+v);seg('modes',[['daily','Daily'],['free','Free']],S.mode,v=>S.mode=v);
+ $('board').style.cssText=`--n:${n};--r:${R}`;
+ $('board').innerHTML=Array.from({length:R},(_,r)=>{const row=g.rows[r],now=r==at&&!g.done,res=row&&!row.ping&&score(row.w,g.word);
+  return `<div class="row${now?' now':''}${r==fresh?' new':''}" id="r${r}"><span class="d">${now||g.done&&r==at-1?diver:(r+1)*10+' m'}</span>`+Array.from({length:n},(_,i)=>{
+   let ch=row?row.ping?(i==row.i?g.word[i]:''):row.w[i]:now?cur[i]||'':'',k=row?row.ping?(i==row.i?'p':'s'):res[i]:'';
+   return `<span class="c ${k}" style="--i:${i}">${ch}${NAME[k]&&ch?`<span class="sr">${NAME[k]}</span>`:''}</span>`}).join('')+'</div>'}).join('');
+ const st={};for(const row of g.rows){if(row.ping){st[g.word[row.i]]='a';continue}score(row.w,g.word).forEach((k,i)=>{const c=row.w[i],v=k=='a'?'a':k=='s'?'s':'m';if(!st[c]||v=='a'||v=='m'&&st[c]=='s')st[c]=v})}
+ $('kb').innerHTML=['qwertyuiop','asdfghjkl','<zxcvbnm>'].map(l=>'<div>'+[...l].map(c=>c=='<'?'<button class="w" data-k="Enter">Dive</button>':c=='>'?'<button class="w" data-k="Backspace">Delete</button>':`<button data-k="${c}" class="${st[c]||''}">${c}</button>`).join('')+'</div>').join('');
+ $('ping').disabled=!!g.done||at>=R-1||g.rows.some(r=>r.ping);
+ $('again').textContent=g.done?'See result':S.mode=='free'?'New word':'Play free';fresh=-1}
+function finish(g,won){g.done=won?1:2;S.stats.played++;if(won){S.stats.won++;S.stats.run++}else S.stats.run=0}
+function result(){const g=game(),won=g.done==1,s=S.stats;$('eh').textContent=won?'Treasure found':'Out of air';
+ $('ep').textContent=`The word was ${g.word.toUpperCase()}${won?`, found at ${g.rows.length*10} m.`:'.'}`;
+ $('st').innerHTML=`<span><b>${s.played}</b>played</span><span><b>${Math.round(100*s.won/s.played)}%</b>found</span><span><b>${s.run}</b>in a row</span>`;
+ $('copy').textContent='Copy result';$('end').showModal()}
+function nudge(t){say(t);const r=$('r'+game().rows.length);r.classList.remove('no');r.offsetWidth;r.classList.add('no')}
+function press(k){const g=game();if(g.done)return k=='Enter'&&result();
+ if(k=='Backspace')cur=cur.slice(0,-1);
+ else if(k=='Enter'){if(cur.length<S.n)return nudge('Needs '+S.n+' letters');if(!OK[S.n].has(cur))return nudge('Not in the word list');if(g.rows.some(r=>r.w==cur))return nudge('Already tried that one');
+  fresh=g.rows.length;g.rows.push({w:cur});const won=cur==g.word;cur='';if(won||g.rows.length==DIVES[S.n]){finish(g,won);setTimeout(()=>game().done&&!$('end').open&&result(),1300)}
+ }else if(/^[a-z]$/.test(k)&&cur.length<S.n)cur+=k;else return;
+ draw()}
+$('kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;press(k);if(!e.detail)document.querySelector(`#kb [data-k="${k}"]`)?.focus()};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
+ const k=e.key.length==1?e.key.toLowerCase():e.key;if(k=='Enter'&&e.target.closest?.('button'))return;if(k=='Enter'||k=='Backspace'||/^[a-z]$/.test(k)){e.preventDefault();press(k)}});
+$('ping').onclick=e=>{const g=game(),known=new Set;g.rows.forEach(r=>score(r.w,g.word).forEach((k,i)=>k=='a'&&known.add(i)));
+ const o=[...g.word].map((_,i)=>i).filter(i=>!known.has(i));fresh=g.rows.length;g.rows.push({ping:1,i:o[Math.random()*o.length|0]});say('Ping! One letter located');draw();if(e.detail)e.target.blur()};
+const fresh1=()=>{S.mode='free';delete S.games['free'+S.n];cur='';say('New word below');draw()};
+$('again').onclick=e=>{if(e.detail)e.target.blur();if(game().done)result();else if(S.mode=='free')fresh1();else{S.mode='free';cur='';draw()}};
+$('more').onclick=()=>{$('end').close();fresh1();document.activeElement.blur()};
+$('copy').onclick=async()=>{const g=game(),t=`Fathom, ${S.n} letters, ${g.done==1?'found at '+g.rows.length*10+' m':'out of air'}\n`+g.rows.map(r=>r.ping?'(ping)':score(r.w,g.word).map(k=>({a:'●',g:'▶',l:'◀',s:'·'})[k]).join(' ')).join('\n');
+ try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy blocked here'}};
+$('help').onclick=()=>$('rules').showModal();
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+const ro=new ResizeObserver(()=>$('sky').style.height=document.querySelector('header').offsetHeight+18+'px');ro.observe(document.querySelector('header'));
+const start=d=>{if(d?.S){load(d.S);cur=d.cur||''}draw();if(!S.seen){S.seen=1;save();$('rules').showModal()}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,cur}));hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>
